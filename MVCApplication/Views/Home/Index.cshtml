@@ -1,0 +1,229 @@
+﻿
+@{
+    ViewBag.Title = "Index";
+}
+<div class="row">
+    <div class="col-md-6">
+        <h3>Enter Details</h3>
+        <form id="personForm">
+            @Html.AntiForgeryToken()
+            <div class="form-group">
+                <label>Name</label>
+                <input name="Name" class="form-control" required />
+            </div>
+            <div class="form-group">
+                <label>Email</label>
+                <input name="Email" class="form-control" type="email" required />
+            </div>
+            <div class="form-group">
+                <label>Mobile</label>
+                <input name="Mobile" class="form-control" required />
+            </div>
+            <div class="form-group">
+                <label>Address</label>
+                <textarea name="Address" class="form-control" required></textarea>
+            </div>
+            <div class="form-group">
+                <label>Gender</label><br />
+                <label class="radio-inline"><input type="radio" name="Gender" value="Male" checked /> Male</label>
+                <label class="radio-inline"><input type="radio" name="Gender" value="Female" /> Female</label>
+            </div>
+            <div class="form-group">
+                <label>State</label>
+                <input id="stateAuto" name="StateName" class="form-control" required />
+                <input type="hidden" name="StateId" id="StateId" />
+            </div>
+            <div class="form-group">
+                <label>Hobbies</label>
+                <select id="hobbies" name="Hobbies" multiple="multiple" style="width:100%">
+                    <option value="Reading">Reading</option>
+                    <option value="Sports">Sports</option>
+                    <option value="Music">Music</option>
+                    <option value="Travel">Travel</option>
+                </select>
+            </div>
+            <input type="hidden" name="Id" value="0" />
+            <button id="saveBtn" class="btn btn-primary">Save</button>
+        </form>
+    </div>
+
+    <div class="col-md-6">
+        <h3>Saved Records</h3>
+        <table id="peopleTable" class="display" style="width:100%">
+            <thead>
+                <tr>
+                    <th>Name</th>
+                    <th>Email</th>
+                    <th>Mobile</th>
+                    <th>State</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+        </table>
+    </div>
+</div>
+
+<!-- Detail Modal -->
+<div id="detailModal" class="modal fade" tabindex="-1" role="dialog">
+    <div class="modal-dialog" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <button type="button" class="close" data-dismiss="modal">&times;</button>
+                <h4 class="modal-title">Details</h4>
+            </div>
+            <div class="modal-body" id="detailBody">
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-default" data-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Validation Popup Modal -->
+<div id="validationModal" class="modal fade" tabindex="-1" role="dialog">
+    <div class="modal-dialog" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <button type="button" class="close" data-dismiss="modal">&times;</button>
+                <h4 class="modal-title">Validation Errors</h4>
+            </div>
+            <div class="modal-body" id="validationBody"></div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-default" data-dismiss="modal">OK</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section scripts {
+    <script>
+    $(function () {
+        $('#hobbies').select2({ placeholder: 'Select hobbies' });
+
+        // State autocomplete
+        $('#stateAuto').autocomplete({
+            source: function (request, response) {
+                $.getJSON('/Home/StatesAutocomplete', { term: request.term }, function (data) {
+                    response($.map(data, function (item) { return { label: item.label, value: item.value, id: item.id }; }));
+                });
+            },
+            minLength: 1,
+            select: function (e, ui) {
+                $('#StateId').val(ui.item.id);
+            }
+        });
+
+        var table = $('#peopleTable').DataTable({
+            ajax: { url: '/Home/GetPeople', dataSrc: 'data' },
+            columns: [
+                { data: 'Name' },
+                { data: 'Email' },
+                { data: 'Mobile' },
+                { data: 'State' },
+                {
+                    data: 'Id', render: function (data) {
+                        return '<button class="btn btn-xs btn-warning edit-btn" data-id="' + data + '">Edit</button> ' +
+                            '<button class="btn btn-xs btn-info view-btn" data-id="' + data + '">View</button> ' +
+                            '<button class="btn btn-xs btn-danger delete-btn" data-id="' + data + '">Delete</button>';
+                    }
+                }
+            ]
+        });
+
+        // Row click view
+        $('#peopleTable').on('click', '.view-btn', function () {
+            var id = $(this).data('id');
+            $.getJSON('/Home/GetPerson', { id: id }, function (res) {
+                if (res.success) {
+                    var d = res.data;
+                    var html = '<p><strong>Name:</strong> ' + d.Name + '</p>' +
+                        '<p><strong>Email:</strong> ' + d.Email + '</p>' +
+                        '<p><strong>Mobile:</strong> ' + d.Mobile + '</p>' +
+                        '<p><strong>Address:</strong> ' + d.Address + '</p>' +
+                        '<p><strong>Gender:</strong> ' + d.Gender + '</p>' +
+                        '<p><strong>State:</strong> ' + d.State + '</p>' +
+                        '<p><strong>Hobbies:</strong> ' + d.Hobbies + '</p>';
+                    $('#detailBody').html(html);
+                    $('#detailModal').modal('show');
+                }
+            });
+        });
+
+        // Edit - populate form for update
+        $('#peopleTable').on('click', '.edit-btn', function () {
+            var id = $(this).data('id');
+            $.getJSON('/Home/GetPerson', { id: id }, function (res) {
+                if (res.success) {
+                    var d = res.data;
+                    $('[name=Id]').val(d.Id);
+                    $('[name=Name]').val(d.Name);
+                    $('[name=Email]').val(d.Email);
+                    $('[name=Mobile]').val(d.Mobile);
+                    $('[name=Address]').val(d.Address);
+                    $('[name=Gender][value="' + d.Gender + '"]').prop('checked', true);
+                    $('#stateAuto').val(d.State);
+                    // Try to set stateId by searching States table via autocomplete endpoint
+                    $.getJSON('/Home/StatesAutocomplete', { term: d.State }, function (items) {
+                        var match = items && items.length ? items[0] : null;
+                        if (match) $('#StateId').val(match.id);
+                    });
+                    var hobbies = d.Hobbies ? d.Hobbies.split(',') : [];
+                    $('#hobbies').val(hobbies).trigger('change');
+                }
+            });
+        });
+
+        // Delete
+        $('#peopleTable').on('click', '.delete-btn', function () {
+            if (!confirm('Delete this record?')) return;
+            var id = $(this).data('id');
+            $.post('/Home/Delete', { id: id }, function (res) {
+                if (res.success) table.ajax.reload(); else alert(res.message || 'Delete failed');
+            });
+        });
+
+        // Save via AJAX with validation popup
+        $('#personForm').on('submit', function (e) {
+            e.preventDefault();
+            var form = $(this);
+            if (!form.valid()) {
+                var errors = [];
+                form.find(':input[required]').each(function () {
+                    if (!$(this).val()) errors.push($(this).closest('.form-group').find('label').first().text());
+                });
+                $('#validationBody').html('<ul><li>' + errors.join('</li><li>') + '</li></ul>');
+                $('#validationModal').modal('show');
+                return;
+            }
+
+            var idVal = parseInt($('[name=Id]').val() || 0, 10);
+            var payload = {
+                __RequestVerificationToken: $('input[name="__RequestVerificationToken"]').val(),
+                Id: idVal,
+                Name: $('[name=Name]').val(),
+                Email: $('[name=Email]').val(),
+                Mobile: $('[name=Mobile]').val(),
+                Address: $('[name=Address]').val(),
+                Gender: $('[name=Gender]:checked').val(),
+                StateId: $('#StateId').val(),
+                Hobbies: $('#hobbies').val()
+            };
+
+            var url = idVal > 0 ? '/Home/Update' : '/Home/Save';
+            $.post(url, payload, function (res) {
+                if (res.success) {
+                    table.ajax.reload();
+                    form[0].reset();
+                    $('#hobbies').val(null).trigger('change');
+                    $('#StateId').val('');
+                } else {
+                    var msg = (res.errors || []).join('<br/>');
+                    $('#validationBody').html(msg);
+                    $('#validationModal').modal('show');
+                }
+            });
+        });
+    });
+    </script>
+}
