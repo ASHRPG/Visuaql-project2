@@ -1,0 +1,10 @@
+Time: - 2hrs
+Create an ASP.NET MVC application with proper exception handling.
+Add seven  field to capture data from users and save it to database (Name, email ID, Mobile No, Address, Gender(Radio Button), State(Auto Complete Dropdown), Hobbies(Multi Select Dropdown))
+Mark all fields mandatory Proper Validation message with popup
+Bind State from Database --auto complete dropdown
+Add email and Mobile validation.
+Populate saved data into Grid
+Update, Delete functionality in Data Grid
+On Grid Row Click Show detail data in Popup Window(Modal)
+Database
