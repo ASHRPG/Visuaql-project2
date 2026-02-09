@@ -7,4 +7,11 @@ Add email and Mobile validation.
 Populate saved data into Grid
 Update, Delete functionality in Data Grid
 On Grid Row Click Show detail data in Popup Window(Modal)
+
 Database
+
+
+
+
+cmd after clonning the project:
+Update-Package Microsoft.CodeDom.Providers.DotNetCompilerPlatform -reinstall
