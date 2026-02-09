@@ -15,3 +15,8 @@ Database
 
 cmd after clonning the project:
 Update-Package Microsoft.CodeDom.Providers.DotNetCompilerPlatform -reinstall
+
+OR: try this command in Nuget Pachage Console
+
+Update-Package -reinstall Microsoft.CodeDom.Providers.DotNetCompilerPlatform
+Install-Package Microsoft.Net.Compilers
